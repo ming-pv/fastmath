@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastMath</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Use the Kanit font for a style similar to the image */
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #f7fafc;
+        }
+
+        /* Custom styles for a better look */
+        .number-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            transition: color 0.2s ease-in-out;
+        }
+
+        .action-button {
+            transition: all 0.2s ease-in-out;
+        }
+
+        .action-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .action-button:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .action-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.5rem;
+            background-color: #f9fafb;
+            margin-bottom: 0.5rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .history-content {
+            display: grid;
+            grid-template-columns: 14ch 9ch 1.5rem minmax(0, 1fr);
+            align-items: center;
+            min-width: 0;
+        }
+
+        /* Style for the shuffling animation effect */
+        .is-shuffling {
+            color: #d1d5db !important;
+            /* Mute the color during shuffle */
+        }
+
+        .is-shuffling span {
+            color: #d1d5db !important;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-gray-100 p-4 sm:p-6">
+
+    <div class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Main Game Panel (Left/Center) -->
+        <div class="lg:col-span-2">
+            <div class="w-full max-w-2xl mx-auto">
+                <!-- Main Content Area -->
+                <div class="w-full">
+                    <!-- Number Display Box -->
+                    <div class="mb-3 text-center text-xl font-bold text-gray-700">
+                        <label for="problem-number-input">Problem #</label>
+                        <input id="problem-number-input" type="number" min="1" step="1" value="1"
+                            class="w-20 rounded border border-gray-300 px-2 py-1 text-center text-gray-800 focus:border-fuchsia-500 focus:outline-none">
+                        <p id="problem-number-error" class="mt-1 hidden text-sm font-normal text-red-600"></p>
+                    </div>
+                    <div class="bg-white border-4 border-fuchsia-500 rounded-lg shadow-lg">
+                        <!-- Top row for problem numbers -->
+                        <div id="problem-display"
+                            class="number-box text-7xl sm:text-8xl text-blue-900 h-40 border-b-4 border-fuchsia-500 flex justify-around items-center px-4">
+                            <span>?</span><span>?</span><span>?</span><span>?</span>
+                        </div>
+                        <!-- Bottom row for answer number -->
+                        <div id="answer-display" class="number-box text-8xl sm:text-9xl text-red-600 h-40">??</div>
+                    </div>
+
+                    <!-- Timer and Controls section -->
+                    <div class="mt-8 flex flex-col items-center justify-center gap-4">
+                        <div id="timer-display" class="text-6xl font-bold text-amber-800">30</div>
+                        <div class="flex flex-wrap justify-center gap-4">
+                            <button id="start-btn"
+                                class="action-button bg-green-600 text-white py-2 px-6 rounded-lg shadow-md">Start</button>
+                            <button id="pause-btn"
+                                class="action-button bg-amber-500 text-white py-2 px-6 rounded-lg shadow-md"
+                                disabled>Pause</button>
+                            <button id="reset-btn"
+                                class="action-button bg-red-600 text-white py-2 px-6 rounded-lg shadow-md">Reset</button>
+                            <button id="toggle-mode-btn"
+                                class="action-button bg-indigo-500 text-white py-2 px-6 rounded-lg shadow-md">Mode: 4 vs
+                                2</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Panel (Right) -->
+        <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow-lg">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-800">History</h2>
+                <div class="flex gap-2">
+                    <button id="clear-history-btn"
+                        class="action-button bg-red-600 text-white text-sm py-1 px-3 rounded-lg shadow-md"
+                        disabled>Clear</button>
+                    <button id="export-history-btn"
+                        class="action-button bg-teal-500 text-white text-sm py-1 px-3 rounded-lg shadow-md"
+                        disabled>Export</button>
+                    <button id="undo-btn"
+                        class="action-button bg-blue-500 text-white text-sm py-1 px-3 rounded-lg shadow-md"
+                        disabled>Undo</button>
+                </div>
+            </div>
+            <ul id="history-list" class="h-96 overflow-y-auto pr-2">
+                <!-- History items will be injected here by JavaScript -->
+            </ul>
+        </div>
+    </div>
+
+    <footer class="w-full max-w-7xl mx-auto mt-8 text-center text-sm text-gray-500">
+        Last edited at: 21 August 2026, 22:02:26
+    </footer>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmation-modal"
+        class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center hidden">
+        <div class="p-8 border w-96 shadow-lg rounded-md bg-white">
+            <div class="text-center">
+                <h3 class="text-2xl font-bold text-gray-900">Clear History?</h3>
+                <p class="text-sm text-gray-500 mt-2">Are you sure you want to clear the entire history? This action
+                    cannot be undone.</p>
+                <div class="flex justify-center mt-6 gap-4">
+                    <button id="cancel-clear-btn"
+                        class="action-button px-6 py-2 bg-gray-400 text-white rounded-lg">Cancel</button>
+                    <button id="confirm-clear-btn"
+                        class="action-button px-6 py-2 bg-red-600 text-white rounded-lg">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const problemDisplay = document.getElementById('problem-display');
+        const answerDisplay = document.getElementById('answer-display');
+        const timerDisplay = document.getElementById('timer-display');
+        const startBtn = document.getElementById('start-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const toggleModeBtn = document.getElementById('toggle-mode-btn');
+        const historyList = document.getElementById('history-list');
+        const undoBtn = document.getElementById('undo-btn');
+        const exportHistoryBtn = document.getElementById('export-history-btn');
+        const clearHistoryBtn = document.getElementById('clear-history-btn');
+        const confirmationModal = document.getElementById('confirmation-modal');
+        const confirmClearBtn = document.getElementById('confirm-clear-btn');
+        const cancelClearBtn = document.getElementById('cancel-clear-btn');
+        const problemNumberInput = document.getElementById('problem-number-input');
+        const problemNumberError = document.getElementById('problem-number-error');
+
+        // --- Game & Timer State ---
+        let timerInterval = null;
+        let isTimerPaused = false;
+        let timeLeft = 30;
+        const INITIAL_TIME = 30;
+        let history = [];
+        let lastDeleted = null;
+        let currentProblemNumber = null;
+        let nextProblemNumber = 1;
+        let gameMode = '4v2'; // '4v2' or '5v3'
+        let audioCtx; // To be initialized on first user interaction
+
+        // --- Functions ---
+
+        /**
+         * Saves the history array to the browser's localStorage.
+         */
+        function saveHistoryToStorage() {
+            localStorage.setItem('mathGameHistory', JSON.stringify(history));
+        }
+
+        /**
+         * Makes the next available number ready to edit before a game starts.
+         */
+        function prepareNextProblemNumber() {
+            currentProblemNumber = null;
+            problemNumberInput.value = nextProblemNumber;
+            problemNumberInput.disabled = false;
+            problemNumberError.classList.add('hidden');
+        }
+
+        /**
+         * Loads history from localStorage when the page loads.
+         */
+        function loadHistoryFromStorage() {
+            const savedHistory = localStorage.getItem('mathGameHistory');
+            if (savedHistory) {
+                try {
+                    history = JSON.parse(savedHistory);
+                    if (!Array.isArray(history)) history = [];
+                    history = history.map((item, index) => ({
+                        ...item,
+                        // Preserve the legacy number previously displayed for older entries.
+                        problemNumber: Number.isInteger(item.problemNumber)
+                            ? item.problemNumber
+                            : history.length - index
+                    }));
+                    nextProblemNumber = Math.max(0, ...history.map(item => item.problemNumber)) + 1;
+                } catch (error) {
+                    history = [];
+                }
+            }
+        }
+
+        /**
+         * Plays a beep sound using the Web Audio API.
+         * @param {number} frequency - The frequency of the beep in Hz.
+         * @param {number} duration - The duration of the beep in milliseconds.
+         */
+        function playBeep(frequency, duration) {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            gainNode.gain.value = 0.1;
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'sine';
+            oscillator.start(audioCtx.currentTime);
+            oscillator.stop(audioCtx.currentTime + duration / 1000);
+        }
+
+        /**
+         * Renders the history array into the history panel.
+         */
+        function renderHistory() {
+            historyList.innerHTML = '';
+            if (history.length === 0) {
+                historyList.innerHTML = `<li class="text-gray-500 text-center italic">No history yet.</li>`;
+                exportHistoryBtn.disabled = true;
+                clearHistoryBtn.disabled = true;
+            } else {
+                exportHistoryBtn.disabled = false;
+                clearHistoryBtn.disabled = false;
+                history.forEach((item, index) => {
+                    const li = document.createElement('li');
+                    li.className = 'history-item';
+                    li.innerHTML = `
+                        <div class="history-content flex-grow font-mono text-lg">
+                            <span class="font-bold text-gray-600">Problem #${item.problemNumber}</span>
+                            <span class="justify-self-end whitespace-nowrap text-blue-900">${item.problem.join(' ')}</span>
+                            <span class="text-center text-gray-400">|</span>
+                            <span class="text-red-600">${item.answer}</span>
+                        </div>
+                        <button data-index="${index}" class="delete-btn text-red-500 hover:text-red-700 font-bold text-xl ml-2">&times;</button>
+                    `;
+                    historyList.appendChild(li);
+                });
+            }
+            undoBtn.disabled = !lastDeleted;
+            saveHistoryToStorage(); // Save history whenever it's re-rendered
+        }
+
+        /**
+         * Exports the current history to a .txt file.
+         */
+        function exportHistoryToTxt() {
+            if (history.length === 0) return;
+            const chronologicalHistory = [...history].reverse();
+            const fileContent = chronologicalHistory.map((item) => {
+                const problemLabel = `Problem #${item.problemNumber}`.padEnd(14, ' ');
+                const problemDigits = item.problem.join(' ').padStart(9, ' ');
+                return `${problemLabel}${problemDigits} | Answer: ${item.answer}`;
+            }).join('\n');
+            const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            const now = new Date();
+            const pad = (value) => String(value).padStart(2, '0');
+            const timestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+            link.setAttribute('href', url);
+            link.setAttribute('download', `fastmath-history-${timestamp}.txt`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        /**
+         * Generic function to generate problem numbers with animation.
+         */
+        function generateProblemNumbers(digitCount) {
+            return new Promise(resolve => {
+                problemDisplay.classList.add('is-shuffling');
+                const animationInterval = setInterval(() => {
+                    const randomNumbers = Array.from({ length: digitCount }, () => Math.floor(Math.random() * 10));
+                    problemDisplay.innerHTML = randomNumbers.map(n => `<span>${n}</span>`).join('');
+                }, 60);
+
+                setTimeout(() => {
+                    clearInterval(animationInterval);
+                    problemDisplay.classList.remove('is-shuffling');
+                    let numbers;
+                    let isValid = false;
+                    do {
+                        numbers = Array.from({ length: digitCount }, () => Math.floor(Math.random() * 10));
+                        const zeroCount = numbers.filter(n => n === 0).length;
+                        const counts = {};
+                        numbers.forEach(num => { counts[num] = (counts[num] || 0) + 1; });
+                        const hasThreeOrMoreSame = Object.values(counts).some(count => count >= 3);
+                        if (zeroCount <= 1 && !hasThreeOrMoreSame) isValid = true;
+                    } while (!isValid);
+                    problemDisplay.innerHTML = numbers.map(n => `<span>${n}</span>`).join('');
+                    resolve();
+                }, 1000);
+            });
+        }
+
+        /**
+         * Generic function to generate an answer number with animation.
+         */
+        function generateAnswerNumber(digitCount) {
+            return new Promise(resolve => {
+                answerDisplay.classList.add('is-shuffling');
+                const animationInterval = setInterval(() => {
+                    const min = Math.pow(10, digitCount - 1);
+                    const max = Math.pow(10, digitCount) - 1;
+                    answerDisplay.textContent = Math.floor(Math.random() * (max - min + 1)) + min;
+                }, 60);
+
+                setTimeout(() => {
+                    clearInterval(animationInterval);
+                    answerDisplay.classList.remove('is-shuffling');
+                    const min = Math.pow(10, digitCount - 1);
+                    const max = Math.pow(10, digitCount) - 1;
+                    answerDisplay.textContent = Math.floor(Math.random() * (max - min + 1)) + min;
+                    resolve();
+                }, 1000);
+            });
+        }
+
+        /**
+         * Saves the current problem and answer to the history.
+         */
+        function saveToHistory() {
+            const problemNumbers = Array.from(problemDisplay.querySelectorAll('span')).map(span => span.textContent);
+            const answerNumber = answerDisplay.textContent;
+            if (problemNumbers.includes('?') || answerNumber.includes('?')) return;
+            const problemNumber = currentProblemNumber ?? nextProblemNumber;
+            history.unshift({ problemNumber, problem: problemNumbers, answer: answerNumber });
+            nextProblemNumber = Math.max(nextProblemNumber, problemNumber + 1);
+            lastDeleted = null;
+            renderHistory();
+        }
+
+        /**
+         * Starts the countdown timer with audio cues.
+         */
+        function startTimer() {
+            if (timerInterval) return;
+            saveToHistory();
+            isTimerPaused = false;
+            pauseBtn.textContent = 'Pause';
+            pauseBtn.disabled = false;
+            timerInterval = setInterval(() => {
+                if (isTimerPaused) return;
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+
+                if (timeLeft === 2 || timeLeft === 1) {
+                    playBeep(880, 100);
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    timerDisplay.textContent = "Time's Up!";
+                    playBeep(1046, 500);
+                    startBtn.disabled = false;
+                    isTimerPaused = false;
+                    pauseBtn.textContent = 'Pause';
+                    pauseBtn.disabled = true;
+                }
+            }, 1000);
+        }
+
+        /**
+         * Pauses or resumes the active countdown.
+         */
+        function togglePauseTimer() {
+            if (!timerInterval) return;
+            isTimerPaused = !isTimerPaused;
+            pauseBtn.textContent = isTimerPaused ? 'Resume' : 'Pause';
+        }
+
+        /**
+         * Resets the timer and game state based on the current game mode.
+         */
+        function resetGame() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            timeLeft = INITIAL_TIME;
+            timerDisplay.textContent = timeLeft;
+            startBtn.disabled = false;
+            isTimerPaused = false;
+            pauseBtn.textContent = 'Pause';
+            pauseBtn.disabled = true;
+            prepareNextProblemNumber();
+
+            if (gameMode === '4v2') {
+                problemDisplay.innerHTML = `<span>?</span><span>?</span><span>?</span><span>?</span>`;
+                answerDisplay.textContent = '??';
+            } else {
+                problemDisplay.innerHTML = `<span>?</span><span>?</span><span>?</span><span>?</span><span>?</span>`;
+                answerDisplay.textContent = '???';
+            }
+        }
+
+        /**
+         * Toggles the game mode.
+         */
+        function toggleMode() {
+            if (gameMode === '4v2') {
+                gameMode = '5v3';
+                toggleModeBtn.textContent = 'Mode: 5 vs 3';
+            } else {
+                gameMode = '4v2';
+                toggleModeBtn.textContent = 'Mode: 4 vs 2';
+            }
+            resetGame();
+        }
+
+        /**
+         * Main function to start a new game round.
+         */
+        async function startGame() {
+            const selectedProblemNumber = currentProblemNumber === null
+                ? Number(problemNumberInput.value)
+                : nextProblemNumber;
+            if (!Number.isInteger(selectedProblemNumber) || selectedProblemNumber < 1) {
+                problemNumberError.textContent = 'Enter a whole number of 1 or greater.';
+                problemNumberError.classList.remove('hidden');
+                problemNumberInput.focus();
+                return;
+            }
+            if (history.some(item => item.problemNumber === selectedProblemNumber)) {
+                problemNumberError.textContent = 'That problem number is already in the history.';
+                problemNumberError.classList.remove('hidden');
+                problemNumberInput.focus();
+                return;
+            }
+
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            startBtn.disabled = true;
+            resetBtn.disabled = true;
+            toggleModeBtn.disabled = true;
+            problemNumberInput.disabled = true;
+            problemNumberInput.value = selectedProblemNumber;
+            problemNumberError.classList.add('hidden');
+
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            timeLeft = INITIAL_TIME;
+            timerDisplay.textContent = timeLeft;
+            currentProblemNumber = selectedProblemNumber;
+
+            if (gameMode === '4v2') {
+                await generateProblemNumbers(4);
+                await generateAnswerNumber(2);
+            } else {
+                await generateProblemNumbers(5);
+                await generateAnswerNumber(3);
+            }
+
+            startTimer();
+            resetBtn.disabled = false;
+            toggleModeBtn.disabled = false;
+        }
+
+        /**
+         * Deletes a history item.
+         */
+        function deleteHistoryItem(index) {
+            lastDeleted = { item: history[index], index: index };
+            history.splice(index, 1);
+            renderHistory();
+        }
+
+        /**
+         * Restores the last deleted item.
+         */
+        function undoDelete() {
+            if (lastDeleted) {
+                history.splice(lastDeleted.index, 0, lastDeleted.item);
+                lastDeleted = null;
+                renderHistory();
+            }
+        }
+
+        /**
+         * Shows the confirmation modal for clearing history.
+         */
+        function showClearConfirmation() {
+            if (history.length === 0) return;
+            confirmationModal.classList.remove('hidden');
+        }
+
+        /**
+         * Hides the confirmation modal.
+         */
+        function hideClearConfirmation() {
+            confirmationModal.classList.add('hidden');
+        }
+
+        /**
+         * Clears all entries from the history after confirmation.
+         */
+        function clearAllHistory() {
+            history = [];
+            lastDeleted = null;
+            renderHistory();
+            hideClearConfirmation();
+        }
+
+        // --- Event Listeners ---
+        startBtn.addEventListener('click', startGame);
+        resetBtn.addEventListener('click', resetGame);
+        pauseBtn.addEventListener('click', togglePauseTimer);
+        toggleModeBtn.addEventListener('click', toggleMode);
+        undoBtn.addEventListener('click', undoDelete);
+        exportHistoryBtn.addEventListener('click', exportHistoryToTxt);
+        clearHistoryBtn.addEventListener('click', showClearConfirmation);
+        confirmClearBtn.addEventListener('click', clearAllHistory);
+        cancelClearBtn.addEventListener('click', hideClearConfirmation);
+        problemNumberInput.addEventListener('input', () => problemNumberError.classList.add('hidden'));
+
+        historyList.addEventListener('click', (event) => {
+            if (event.target.matches('.delete-btn')) {
+                const index = parseInt(event.target.dataset.index, 10);
+                deleteHistoryItem(index);
+            }
+        });
+
+        // Add a warning before closing the page
+        window.addEventListener('beforeunload', (event) => {
+            event.preventDefault();
+            event.returnValue = '';
+        });
+
+
+        // --- Initial State ---
+        loadHistoryFromStorage(); // Load history from previous session
+        resetGame(); // Set initial placeholders based on default mode
+        renderHistory(); // Display the loaded history
+
+    </script>
+</body>
+
+</html>
