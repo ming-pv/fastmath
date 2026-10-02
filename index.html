@@ -125,6 +125,10 @@
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-2xl font-bold text-gray-800">History</h2>
                 <div class="flex gap-2">
+                    <button id="sort-history-btn" type="button"
+                        class="action-button bg-gray-600 text-white text-sm py-1 px-3 rounded-lg shadow-md"
+                        title="Newest first; click for oldest first"
+                        aria-label="History: newest first. Show oldest first.">↓</button>
                     <button id="clear-history-btn"
                         class="action-button bg-red-600 text-white text-sm py-1 px-3 rounded-lg shadow-md"
                         disabled>Clear</button>
@@ -143,7 +147,7 @@
     </div>
 
     <footer class="w-full max-w-7xl mx-auto mt-8 text-center text-sm text-gray-500">
-        Last edited at: 21 August 2026, 22:02:26
+        Last edited at: 02 October 2026, 11:57:53 (Asia/Bangkok)
     </footer>
 
     <!-- Confirmation Modal -->
@@ -174,6 +178,7 @@
         const pauseBtn = document.getElementById('pause-btn');
         const toggleModeBtn = document.getElementById('toggle-mode-btn');
         const historyList = document.getElementById('history-list');
+        const sortHistoryBtn = document.getElementById('sort-history-btn');
         const undoBtn = document.getElementById('undo-btn');
         const exportHistoryBtn = document.getElementById('export-history-btn');
         const clearHistoryBtn = document.getElementById('clear-history-btn');
@@ -189,6 +194,7 @@
         let timeLeft = 30;
         const INITIAL_TIME = 30;
         let history = [];
+        let newestFirst = true;
         let lastDeleted = null;
         let currentProblemNumber = null;
         let nextProblemNumber = 1;
@@ -269,7 +275,10 @@
             } else {
                 exportHistoryBtn.disabled = false;
                 clearHistoryBtn.disabled = false;
-                history.forEach((item, index) => {
+                // Reverse only the display order, retaining original indexes for delete/undo.
+                const displayedHistory = history.map((item, index) => ({ item, index }));
+                if (!newestFirst) displayedHistory.reverse();
+                displayedHistory.forEach(({ item, index }) => {
                     const li = document.createElement('li');
                     li.className = 'history-item';
                     li.innerHTML = `
@@ -558,6 +567,17 @@
         }
 
         // --- Event Listeners ---
+        sortHistoryBtn.addEventListener('click', () => {
+            newestFirst = !newestFirst;
+            sortHistoryBtn.textContent = newestFirst ? '↓' : '↑';
+            sortHistoryBtn.title = newestFirst
+                ? 'Newest first; click for oldest first'
+                : 'Oldest first; click for newest first';
+            sortHistoryBtn.setAttribute('aria-label', newestFirst
+                ? 'History: newest first. Show oldest first.'
+                : 'History: oldest first. Show newest first.');
+            renderHistory();
+        });
         startBtn.addEventListener('click', startGame);
         resetBtn.addEventListener('click', resetGame);
         pauseBtn.addEventListener('click', togglePauseTimer);
